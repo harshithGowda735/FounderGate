@@ -1,0 +1,14 @@
+"use client";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Check, Scan } from "@/components/icons";
+import type { PipelineStage } from "@/types/foundergate";
+
+const stages: PipelineStage[] = [
+  { label: "Query planning", detail: "shaping the search surface", tone: "slate" },
+  { label: "Public forum & review fetch", detail: "listening across open sources", tone: "slate" },
+  { label: "Skeptic extraction", detail: "separating signal from enthusiasm", tone: "amber" },
+  { label: "Substring quote verification", detail: "checking every cited phrase", tone: "emerald" },
+];
+
+export function Pipeline() { const [states, setStates] = useState<("waiting" | "running" | "done")[]>(stages.map(() => "waiting")); useEffect(() => { const timers = stages.map((_, i) => window.setTimeout(() => { setStates((current) => current.map((value, index) => index === i ? "running" : value)); window.setTimeout(() => setStates((current) => current.map((value, index) => index === i ? "done" : value)), 720); }, i * 900)); return () => timers.forEach(window.clearTimeout); }, []); return <motion.section initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, ease: [0.22, 1, 0.36, 1] }} className="audit-card pipeline-card"><div className="mb-8 flex items-center justify-between"><div><div className="eyebrow">Agent pipeline / simulated</div><h2 className="mt-3 font-display text-[32px] leading-none tracking-[-.04em]">Building your evidence map</h2></div><div className="flex items-center gap-2 text-[13px] text-teal-700"><Scan size={17} /> scanning</div></div><div className="timeline">{stages.map((stage, i) => <motion.div key={stage.label} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .1, duration: .7, ease: [0.22, 1, 0.36, 1] }} className="timeline-step"><div className={`pipeline-icon ${stage.tone} ${states[i] === "running" ? "is-running" : ""}`}>{states[i] === "running" ? <span className="pipeline-spinner" /> : states[i] === "done" ? <motion.svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><motion.path d="m5 12 4 4L19 6" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: .45, ease: [0.22, 1, 0.36, 1] }} /></motion.svg> : <span className="pipeline-wait" />}</div><div className="timeline-copy"><div className="text-[16px] font-medium">{stage.label}</div><div className="mt-1 text-[14px] text-zinc-500">{stage.detail}</div></div><div className={`timeline-status ${states[i]}`}>{states[i]}</div></motion.div>)}</div><div className="pipeline-note">Temporary client-state stubs are ready for <span className="font-mono text-zinc-700">/api/audit</span> in Phase 3.</div></motion.section>; }
