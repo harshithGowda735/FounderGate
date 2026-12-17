@@ -48,6 +48,8 @@ export type TransparencyLedger = {
 export type Evidence = {
   id: string;
   sourceId: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
   column: EvidenceColumn;
   quote: string;
   rationale: string;
@@ -120,6 +122,11 @@ export type MomTestQuestion = {
   gap: string;
 };
 
+export type PositioningAngle = {
+  angle: string;
+  quoteIds: string[];
+};
+
 export type DecisionReceipt = {
   product: string;
   icp: string;
@@ -127,6 +134,7 @@ export type DecisionReceipt = {
   decision: Decision;
   falsificationTest: string;
   justification: string;
+  positioningAngles?: PositioningAngle[];
   verifiedEvidence: Evidence[];
   unprovenHypotheses: Evidence[];
   momTestQuestions: MomTestQuestion[];
@@ -138,4 +146,5 @@ export type CheckpointResult = {
   biasMirror: BiasMirror;
   progress: { friction: number; switching: number; required: { friction: number; switching: number } };
   receipt: DecisionReceipt | null;
+  positioningAngles?: PositioningAngle[];
 };

@@ -30,7 +30,7 @@ export const synthesisResultSchema = z.object({
   momTestQuestions: z.array(z.object({
     id: z.string().min(1).max(30),
     question: z.string().trim().min(10).max(280),
-    gap: z.string().trim().min(1).max(120),
+    gap: z.string().trim().min(1).max(240),
   })).length(5),
 });
 

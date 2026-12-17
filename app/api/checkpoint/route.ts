@@ -27,11 +27,13 @@ export async function POST(request: NextRequest) {
   const session = getAudit(body.auditId);
   if (!session) return Response.json({ error: "Audit session expired. Run the audit again." }, { status: 404 });
   const verifiedById = new Map(session.verifiedQuotes.map((quote) => [quote.id, quote]));
+  const docById = new Map(session.documents.map((doc) => [doc.id, doc]));
   const evidence: Evidence[] = [];
   for (const item of body.evidence) {
     const quote = verifiedById.get(item.id);
     if (!quote || !verifyQuoteSignature(body.auditId, quote, item.signature)) return Response.json({ error: "A verified quote signature did not match the server record." }, { status: 400 });
-    evidence.push({ id: quote.id, sourceId: quote.sourceId, documentId: quote.documentId, column: quote.column, quote: quote.quote, rationale: quote.rationale, triage: item.triage, signature: item.signature });
+    const doc = docById.get(quote.documentId);
+    evidence.push({ id: quote.id, sourceId: quote.sourceId, sourceUrl: doc?.url, sourceTitle: doc?.title, documentId: quote.documentId, column: quote.column, quote: quote.quote, rationale: quote.rationale, triage: item.triage, signature: item.signature });
   }
   const progress = getProgress(evidence);
   const biasMirror = getBiasMirror(evidence);
@@ -40,7 +42,7 @@ export async function POST(request: NextRequest) {
   try {
     const approved = evidence.filter((item) => item.triage === "valid" || item.triage === "critical-risk");
     const synthesis = await synthesizeReceipt(body.form, body.decision, body.falsificationTest, body.justification, approved, session.evidenceGaps);
-    const receipt: DecisionReceipt = { product: body.form.product, icp: body.form.icp, assumption: body.form.assumption, decision: body.decision, falsificationTest: body.falsificationTest, justification: body.justification, verifiedEvidence: approved, unprovenHypotheses: evidence.filter((item) => item.triage === "wrong-icp" || item.triage === "ai-misread"), momTestQuestions: synthesis.result.momTestQuestions, generatedAt: new Date().toISOString() };
+    const receipt: DecisionReceipt = { product: body.form.product, icp: body.form.icp, assumption: body.form.assumption, decision: body.decision, falsificationTest: body.falsificationTest, justification: body.justification, positioningAngles: synthesis.result.positioningAngles, verifiedEvidence: approved, unprovenHypotheses: evidence.filter((item) => item.triage === "wrong-icp" || item.triage === "ai-misread"), momTestQuestions: synthesis.result.momTestQuestions, generatedAt: new Date().toISOString() };
     return Response.json({ unlocked: true, biasMirror, progress, receipt, positioningAngles: synthesis.result.positioningAngles, usage: synthesis.usage });
   } catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Receipt synthesis failed.", code: error instanceof Error && "code" in error ? String((error as Error & { code?: string }).code) : "synthesis_failed" }, { status: 502 }); }
 }

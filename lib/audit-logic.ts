@@ -21,5 +21,41 @@ const questions: MomTestQuestion[] = [
 ];
 
 export function submitCheckpoint(input: CheckpointInput & { product?: string; icp?: string; assumption?: string }): CheckpointResult { const biasMirror = getBiasMirror(input.evidence); const progress = getProgress(input.evidence); const unlocked = canUnlock(input); if (!unlocked || !input.decision) return { unlocked: false, biasMirror, progress, receipt: null }; const receipt: DecisionReceipt = { product: input.product ?? "LedgerLoop", icp: input.icp ?? "Boutique creative agencies (5–15 people)", assumption: input.assumption ?? "Agencies lose 10+ hrs/mo chasing late invoices and will pay $49/mo for fully automated client reminders.", decision: input.decision, falsificationTest: input.falsificationTest.trim(), justification: input.justification.trim(), verifiedEvidence: input.evidence.filter((item) => item.triage === "valid" || item.triage === "critical-risk"), unprovenHypotheses: input.evidence.filter((item) => item.triage === "wrong-icp" || item.triage === "ai-misread"), momTestQuestions: questions, generatedAt: new Date().toISOString() }; return { unlocked: true, biasMirror, progress, receipt }; }
-export function receiptToMarkdown(receipt: DecisionReceipt) { return [`# FounderGate Decision Receipt`, ``, `## Decision`, receipt.decision, ``, `## Falsification test`, receipt.falsificationTest, ``, `## Justification`, receipt.justification, ``, `## Verified evidence`, ...receipt.verifiedEvidence.map((item) => `- ${item.quote} — ${TRIAGE_LABELS[item.triage ?? "valid"]}`), ``, `## Unproven hypotheses`, ...receipt.unprovenHypotheses.map((item) => `- ${item.quote} — ${TRIAGE_LABELS[item.triage ?? "ai-misread"]}`), ``, `## Mom Test questions`, ...receipt.momTestQuestions.map((item) => `- ${item.question}`)].join("\n"); }
+export function receiptToMarkdown(receipt: DecisionReceipt) {
+  const formatEvidence = (item: Evidence, fallback: Triage) => {
+    const label = TRIAGE_LABELS[item.triage ?? fallback];
+    const urlPart = item.sourceUrl ? ` (${item.sourceUrl})` : "";
+    return `- "${item.quote}" — ${label}${urlPart}`;
+  };
+  const anglesSection = receipt.positioningAngles?.length
+    ? [``, `## Positioning brief`, ...receipt.positioningAngles.map((a) => `- ${a.angle} [${a.quoteIds.join(", ")}]`)]
+    : [];
+  return [
+    `# FounderGate Decision Receipt`,
+    ``,
+    `- **Product:** ${receipt.product}`,
+    `- **ICP:** ${receipt.icp}`,
+    `- **Assumption:** ${receipt.assumption}`,
+    `- **Generated at:** ${receipt.generatedAt}`,
+    ``,
+    `## Decision`,
+    receipt.decision,
+    ...anglesSection,
+    ``,
+    `## Falsification test`,
+    receipt.falsificationTest,
+    ``,
+    `## Justification`,
+    receipt.justification || "N/A (Bias Mirror not triggered)",
+    ``,
+    `## Verified evidence`,
+    ...(receipt.verifiedEvidence.length ? receipt.verifiedEvidence.map((item) => formatEvidence(item, "valid")) : [`- None`]),
+    ``,
+    `## Unproven hypotheses`,
+    ...(receipt.unprovenHypotheses.length ? receipt.unprovenHypotheses.map((item) => formatEvidence(item, "ai-misread")) : [`- None`]),
+    ``,
+    `## Mom Test questions`,
+    ...receipt.momTestQuestions.map((item) => `- ${item.question} (${item.gap})`),
+  ].join("\n");
+}
 export function receiptToJson(receipt: DecisionReceipt) { return JSON.stringify(receipt, null, 2); }

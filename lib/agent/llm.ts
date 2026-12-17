@@ -47,7 +47,10 @@ export async function callLlm<T>(system: string, user: string, schema: z.ZodType
       lastError = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? new LlmError("timeout", "The language model request timed out after 25 seconds.") : error;
       if (lastError instanceof LlmError && ["timeout", "429"].includes(lastError.code) && attempt === 1) throw lastError;
       if (error instanceof LlmError && ["401", "404", "configuration", "invalid_json"].includes(error.code)) throw error;
-      if (attempt === 0) continue;
+      if (attempt === 0) {
+        if (lastError instanceof LlmError && lastError.code === "429") await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
     }
   }
   if (lastError instanceof Error) throw lastError;
