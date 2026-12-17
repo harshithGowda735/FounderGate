@@ -25,36 +25,6 @@ npx tsc --noEmit
 npm run build
 ```
 
-## Provider options
-
-Set `LLM_PROVIDER`, `LLM_MODEL`, and the matching server-side secret in `.env.local`. `LLM_PLAN` is descriptive metadata shown in the transparency ledger; FounderGate does not verify a provider’s billing tier.
-
-### Groq
-
-```env
-LLM_PROVIDER=groq
-LLM_MODEL=openai/gpt-oss-120b
-LLM_PLAN=free-tier
-GROQ_API_KEY=your-key
-```
-
-### Gemini
-
-```env
-LLM_PROVIDER=gemini
-LLM_MODEL=gemini-3.5-flash-lite
-LLM_PLAN=free-tier
-GEMINI_API_KEY=your-key
-```
-
-### Ollama
-
-```env
-LLM_PROVIDER=ollama
-LLM_MODEL=gemma3
-LLM_PLAN=local
-OLLAMA_BASE_URL=http://localhost:11434/api
-```
 
 All providers are called server-side. Groq and Gemini usage limits vary by account or project; Ollama is local and has no hosted free-tier claim.
 
@@ -85,15 +55,3 @@ flowchart LR
 4. Review verified quotes. “Verified” means the wording exists in the captured source, not that the claim is true.
 5. Triage each card, complete the falsification test, choose a decision, and satisfy Bias Mirror if it triggers.
 6. Unlock the receipt and export Markdown or JSON, or print it.
-
-## Troubleshooting
-
-- `GROQ_API_KEY`, `GEMINI_API_KEY`, or `RECEIPT_SECRET` missing: add them to `.env.local`, restart the dev server, and retry.
-- 401/403: the provider rejected the key or project.
-- 404: the configured model ID is unavailable for that provider.
-- 429: provider quota or the app rate limit was reached; wait and retry.
-- Ollama connection failure: start Ollama and confirm the model exists with `ollama run gemma3`.
-- Empty evidence: this is an honest result. Try narrower ICP language or a more concrete past-behaviour assumption; the app never fills the gap.
-- Partial evidence: inspect the per-source statuses and continue only with what returned.
-
-See [AI disclosure](docs/AI_DISCLOSURE.md), [time-saved method](docs/TIME_SAVED_REPORT.md), and [responsible AI notes](docs/HUMAN_JUDGMENT_AND_RESPONSIBLE_AI.md).
