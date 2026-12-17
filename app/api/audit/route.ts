@@ -7,7 +7,7 @@ import { planQueries, planWidenedQueries } from "@/lib/agent/queryPlanner";
 import { fetchPublicSources } from "@/lib/agent/liveFetcher";
 import { extractSkepticEvidence } from "@/lib/agent/skepticExtractor";
 import { verifyExtractedQuotes } from "@/lib/agent/quoteVerifier";
-import { signQuote } from "@/lib/agent/signatures";
+import { signAuditSession, signQuote } from "@/lib/agent/signatures";
 import { putAudit } from "@/lib/agent/auditStore";
 import { llmConfig, type LlmUsage } from "@/lib/agent/llm";
 import type { AuditEvent, Source, SourceResult, TransparencyLedger } from "@/types/foundergate";
@@ -57,7 +57,8 @@ export async function POST(request: NextRequest) {
       const verified = verifyExtractedQuotes(extracted.result, fetched.documents);
       const signed = verified.verifiedQuotes.map((quote) => ({ ...quote, signature: signQuote(auditId, quote) }));
       putAudit({ auditId, form: parsed.form, sources, documents: fetched.documents, verifiedQuotes: signed, blockedQuotes: verified.blockedQuotes, evidenceGaps: extracted.result.evidenceGaps });
-      send({ type: "done", message: `${signed.length} quotes verified; ${verified.blockedQuotes.length} blocked.`, auditId, sources, sourceResults: fetched.sourceResults, verifiedQuotes: signed, blockedQuotes: verified.blockedQuotes, evidenceGaps: extracted.result.evidenceGaps, usage, transparency: ledger() });
+      const auditToken = signAuditSession({ auditId, verifiedQuotes: signed, evidenceGaps: extracted.result.evidenceGaps, sources: sources.map((s) => ({ id: s.id, title: s.title, url: s.url })) });
+      send({ type: "done", message: `${signed.length} quotes verified; ${verified.blockedQuotes.length} blocked.`, auditId, auditToken, sources, sourceResults: fetched.sourceResults, verifiedQuotes: signed, blockedQuotes: verified.blockedQuotes, evidenceGaps: extracted.result.evidenceGaps, usage, transparency: ledger() });
       controller.close();
     } catch (error) { const message = error instanceof Error ? error.message : "Audit failed."; send({ type: "error", message, auditId, sourceResults: currentSources(), usage, transparency: ledger(), error: { code: error instanceof Error && "code" in error ? String((error as Error & { code?: string }).code) : "audit_failed", message } }); controller.close(); }
   } });

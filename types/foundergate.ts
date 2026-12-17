@@ -80,6 +80,7 @@ export type AuditEvent = {
   type: "planning" | "fetching" | "extracting" | "verifying" | "done" | "error";
   message: string;
   auditId?: string;
+  auditToken?: string;
   sources?: Source[];
   sourceResults?: SourceResult[];
   verifiedQuotes?: VerifiedQuote[];
